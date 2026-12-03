@@ -5,6 +5,10 @@
 
 import { pintarFicha, pintarTabla, mostrarEstado } from "./ui.js";
 
+// =============================================================================
+// 1.1. Objetos literales
+// =============================================================================
+
 // 1. Objeto configuracion congelado con el IVA del taller (21%) y la moneda
 const configuracion = Object.freeze({
   iva: 0.21,
@@ -76,4 +80,48 @@ pintarFicha("#ficha-principal", `Factura de reparación · ${factura.numero}`, {
   Estado: factura.pagada ? "Pagada" : "Pendiente"
 });
 
-mostrarEstado("Ficha principal cargada (1.1 Objetos literales)");
+// =============================================================================
+// 1.2. Duplicar sin estropear la original (Referencias y copia)
+// =============================================================================
+
+// 1. Asignar a alias y comprobar con === que apuntan al mismo objeto en memoria
+const alias = factura;
+console.log("alias === factura:", alias === factura); // true
+
+// 2. Copia superficial con spread (...) y comprobación de objetos anidados
+const copiaSuperficial = { ...factura };
+console.log("copiaSuperficial === factura:", copiaSuperficial === factura); // false
+console.log("copiaSuperficial.cliente === factura.cliente:", copiaSuperficial.cliente === factura.cliente); // true
+
+// 5. Explicación: La copia superficial con {...factura} no era suficiente porque solo
+// duplica las propiedades de primer nivel; los objetos anidados como "cliente" o "vehiculo"
+// siguen compartiendo la misma referencia en memoria, por lo que modificarlos en la copia
+// también alteraría la factura original.
+
+// 3. Crear duplicado profundo con structuredClone() y modificar sus datos
+const duplicado = structuredClone(factura);
+console.log("duplicado.cliente === factura.cliente:", duplicado.cliente === factura.cliente); // false
+
+duplicado.numero = "FAC-2026-002";
+duplicado.unidades = 5;
+duplicado.cliente.nombre = "Laura Gómez";
+
+// Exigencia propia de Taller mecánico: segunda visita del mismo coche (cambiar kilometros)
+duplicado.vehiculo.kilometros = 158000;
+
+// 4. Mostrar el duplicado en #oferta y comprobar que la original no cambia
+const importeDuplicado = duplicado.unidades * duplicado.precioUnitario;
+
+pintarFicha("#oferta", `Duplicado (2ª visita) · ${duplicado.numero}`, {
+  Fecha: duplicado.fecha,
+  Emisor: duplicado.emisor.nombre,
+  Cliente: `${duplicado.cliente.nombre} (${duplicado.cliente.nif})`,
+  Vehículo: `${duplicado.vehiculo.modelo} (${duplicado.vehiculo.matricula}) - ${duplicado.vehiculo.kilometros} km`,
+  Concepto: duplicado.concepto,
+  "Horas / Precio": `${duplicado.unidades} h × ${duplicado.precioUnitario} ${configuracion.moneda}`,
+  Importe: `${importeDuplicado} ${configuracion.moneda}`,
+  "Forma de pago": duplicado.formaPago,
+  Estado: duplicado.pagada ? "Pagada" : "Pendiente"
+});
+
+mostrarEstado("Factura principal y duplicado cargados (1.2 Referencias y copia)");
